@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GiftGenius AI - The Ultimate Gifting Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0F0F1A;
+            --primary-glow: #FF3B6A;
+            --secondary-glow: #A04BFF;
+            --text-color: #E0E0E0;
+            --border-color: rgba(255, 255, 255, 0.1);
+            --glass-bg: rgba(25, 25, 40, 0.5);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 10% 15%, var(--primary-glow), transparent 30%),
+                              radial-gradient(circle at 90% 85%, var(--secondary-glow), transparent 30%);
+            background-attachment: fixed;
+            color: var(--text-color);
+        }
+        
+        .font-brand { font-family: 'Orbitron', sans-serif; }
+        .glass-container {
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 1.5rem; box-shadow: 0 0 40px rgba(0,0,0,0.3);
+        }
+        .form-control {
+            background-color: rgba(0,0,0, 0.3); border: 1px solid var(--border-color);
+            border-radius: 0.5rem; color: var(--text-color); transition: all 0.3s ease;
+        }
+        .form-control:focus { outline: none; border-color: var(--primary-glow); box-shadow: 0 0 15px var(--primary-glow); }
+        
+        /* Custom Select Dropdown Styles */
+        .custom-select-wrapper {
+            position: relative;
+        }
+        .custom-select-button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: left;
+            width: 100%;
+        }
+        .custom-select-button::after {
+            content: '▼';
+            font-size: 0.7rem;
+            opacity: 0.6;
+            transition: transform 0.2s ease;
+        }
+        .custom-select-wrapper.open .custom-select-button::after {
+            transform: rotate(180deg);
+        }
+
+        .custom-select-options {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            z-index: 10;
+            background: var(--glass-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 0.5rem;
+            max-height: 200px;
+            overflow-y: auto;
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .custom-select-wrapper.open .custom-select-options {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .custom-select-option {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .custom-select-option:hover, .custom-select-option.selected {
+            background-color: rgba(255, 59, 106, 0.3);
+        }
+        /* End Custom Select Styles */
+
+        .glow-button {
+            background: var(--primary-glow); border-radius: 0.5rem; color: white;
+            font-weight: bold; text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            box-shadow: 0 0 20px var(--primary-glow); transition: all 0.3s ease;
+        }
+        .glow-button:hover { transform: scale(1.03); box-shadow: 0 0 30px var(--primary-glow); }
+        .secondary-glow-button {
+            background: var(--secondary-glow); box-shadow: 0 0 20px var(--secondary-glow);
+        }
+        .secondary-glow-button:hover { box-shadow: 0 0 30px var(--secondary-glow); }
+        
+        .result-card {
+            background: var(--glass-bg); border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 1rem; box-shadow: 0 0 40px rgba(0,0,0,0.3);
+            transition: all 0.3s ease; display: flex; flex-direction: column;
+        }
+        .result-card:hover { border-color: var(--secondary-glow); transform: translateY(-5px); }
+        .loader {
+            border: 4px solid rgba(255,255,255,0.2); border-top: 4px solid var(--primary-glow);
+            border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite;
+        }
+        input[type="range"] {
+            -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
+            background: rgba(0,0,0,0.3); border-radius: 3px; outline: none; border: 1px solid var(--border-color);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+            background: var(--primary-glow); cursor: pointer; border-radius: 50%; box-shadow: 0 0 10px var(--primary-glow);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px; height: 20px; background: var(--primary-glow); cursor: pointer;
+            border-radius: 50%; box-shadow: 0 0 10px var(--primary-glow);
+        }
+        #modal-overlay {
+            transition: opacity 0.3s ease;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 selection:bg-red-500 selection:text-white">
+
+    <main class="w-full max-w-4xl mx-auto">
+        <div class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-white font-brand tracking-wider">
+                GiftGenius <span style="color: var(--primary-glow);">AI</span>
+            </h1>
+            <p class="mt-3 text-lg text-gray-300">Unlock the perfect gift with AI precision.</p>
+        </div>
+
+        <div class="glass-container p-8">
+            <form id="gift-form">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label for="relationship" class="font-medium mb-2 block">Gift is for?</label>
+                        <div class="custom-select-wrapper" data-name="relationship">
+                            <input type="hidden" name="relationship" value="Friend">
+                            <button type="button" class="form-control custom-select-button p-3"><span>Friend</span></button>
+                            <div class="custom-select-options">
+                                <div class="custom-select-option selected" data-value="Friend">Friend</div>
+                                <div class="custom-select-option" data-value="Partner / Spouse">Partner / Spouse</div>
+                                <div class="custom-select-option" data-value="Parent">Parent</div>
+                                <div class="custom-select-option" data-value="Sibling">Sibling</div>
+                                <div class="custom-select-option" data-value="Child">Child</div>
+                                <div class="custom-select-option" data-value="Coworker">Coworker</div>
+                                <div class="custom-select-option" data-value="Other">Other</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="occasion" class="font-medium mb-2 block">Occasion?</label>
+                         <div class="custom-select-wrapper" data-name="occasion">
+                            <input type="hidden" name="occasion" value="Birthday">
+                            <button type="button" class="form-control custom-select-button p-3"><span>Birthday</span></button>
+                            <div class="custom-select-options">
+                                <div class="custom-select-option selected" data-value="Birthday">Birthday</div>
+                                <div class="custom-select-option" data-value="Anniversary">Anniversary</div>
+                                <div class="custom-select-option" data-value="Holiday">Holiday</div>
+                                <div class="custom-select-option" data-value="Graduation">Graduation</div>
+                                <div class="custom-select-option" data-value="Thank You">Thank You</div>
+                                <div class="custom-select-option" data-value="Just Because">Just Because</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div><label for="age" class="font-medium mb-2 block">Age: <span id="age-value" class="font-bold" style="color: var(--primary-glow);">30</span></label><input type="range" id="age" name="age" min="1" max="100" value="30"></div>
+                    <div><label for="budget" class="font-medium mb-2 block">Budget (USD): $<span id="budget-value" class="font-bold" style="color: var(--primary-glow);">50</span></label><input type="range" id="budget" name="budget" min="10" max="1000" step="10" value="50"></div>
+                </div>
+                <div class="mb-8"><label for="interests" class="font-medium mb-2 block">Interests & Hobbies</label><textarea id="interests" name="interests" rows="3" class="form-control w-full p-3" placeholder="e.g., hiking, sci-fi novels, coffee enthusiast, board games..."></textarea></div>
+                
+                 <button type="submit" class="w-full glow-button py-3 px-4 text-lg flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-6 w-6 mr-2"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+                    Generate Ideas
+                </button>
+            </form>
+        </div>
+
+        <div id="results-container" class="mt-12">
+            <div id="loader-container" class="text-center hidden"><div class="loader mx-auto"></div><p class="mt-4 text-gray-400">Genius at work...</p></div>
+            <div id="error-message" class="text-center hidden glass-container p-6 text-red-400"></div>
+            <div id="gift-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+        <div class="text-center mt-8"><button id="start-over" class="hidden bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg transition-all duration-300">Start Over</button></div>
+    </main>
+
+    <!-- Modal for Gift Message Writer -->
+    <div id="modal-overlay" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none">
+        <div id="modal-content" class="glass-container p-6 w-full max-w-md relative transform scale-95 transition-transform duration-300">
+            <button id="modal-close-btn" class="absolute top-4 right-4 text-gray-400 hover:text-white">&times;</button>
+            <h3 class="text-xl font-brand mb-4" style="color: var(--primary-glow);">✨ AI Card Message</h3>
+            <div id="modal-loader" class="text-center py-8 hidden"><div class="loader mx-auto"></div><p class="mt-2 text-sm text-gray-400">Writing a message...</p></div>
+            <div id="modal-body">
+                <textarea id="message-output" readonly class="w-full h-48 p-3 form-control mb-4" placeholder="Your personalized message will appear here..."></textarea>
+                <button id="copy-message-btn" class="w-full glow-button secondary-glow-button py-2">Copy Message</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const giftForm = document.getElementById('gift-form');
+        const loaderContainer = document.getElementById('loader-container');
+        const giftResults = document.getElementById('gift-results');
+        const errorMessage = document.getElementById('error-message');
+        const startOverBtn = document.getElementById('start-over');
+        const ageSlider = document.getElementById('age');
+        const ageValue = document.getElementById('age-value');
+        const budgetSlider = document.getElementById('budget');
+        const budgetValue = document.getElementById('budget-value');
+        
+        // Modal elements
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalContent = document.getElementById('modal-content');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        const modalLoader = document.getElementById('modal-loader');
+        const modalBody = document.getElementById('modal-body');
+        const messageOutput = document.getElementById('message-output');
+        const copyMessageBtn = document.getElementById('copy-message-btn');
+
+        ageSlider.addEventListener('input', () => ageValue.textContent = ageSlider.value);
+        budgetSlider.addEventListener('input', () => budgetValue.textContent = budgetSlider.value);
+
+        // --- Custom Select Dropdown Logic ---
+        document.querySelectorAll('.custom-select-wrapper').forEach(wrapper => {
+            const button = wrapper.querySelector('.custom-select-button');
+            const optionsContainer = wrapper.querySelector('.custom-select-options');
+            const hiddenInput = wrapper.querySelector('input[type="hidden"]');
+            const options = wrapper.querySelectorAll('.custom-select-option');
+
+            button.addEventListener('click', (e) => {
+                e.stopPropagation();
+                document.querySelectorAll('.custom-select-wrapper').forEach(otherWrapper => {
+                    if (otherWrapper !== wrapper) {
+                        otherWrapper.classList.remove('open');
+                    }
+                });
+                wrapper.classList.toggle('open');
+            });
+
+            options.forEach(option => {
+                option.addEventListener('click', () => {
+                    const buttonSpan = button.querySelector('span');
+                    if (buttonSpan) {
+                         buttonSpan.textContent = option.textContent;
+                    }
+                    hiddenInput.value = option.dataset.value;
+                    
+                    options.forEach(opt => opt.classList.remove('selected'));
+                    option.classList.add('selected');
+
+                    wrapper.classList.remove('open');
+                });
+            });
+        });
+
+        window.addEventListener('click', () => {
+            document.querySelectorAll('.custom-select-wrapper').forEach(wrapper => {
+                wrapper.classList.remove('open');
+            });
+        });
+        // --- End Custom Select Logic ---
+
+
+        function prepareForApiCall() {
+            giftResults.innerHTML = '';
+            errorMessage.classList.add('hidden');
+            loaderContainer.classList.remove('hidden');
+            startOverBtn.classList.add('hidden');
+        }
+
+        giftForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            prepareForApiCall();
+
+            const formData = new FormData(giftForm);
+            const commonDetails = `for my ${formData.get('relationship')}, who is ${formData.get('age')} years old. The occasion is a ${formData.get('occasion')}. Their interests include: ${formData.get('interests')}. My budget is around $${formData.get('budget')} USD.`;
+            
+            const userQuery = `Find unique and thoughtful gift ideas ${commonDetails} Provide a variety of ideas.`;
+            await callGeminiForIdeas(userQuery, 'gift');
+        });
+
+        async function callGeminiForIdeas(userQuery, type) {
+            const systemPrompt = "You are 'GiftGenius AI', a world-class expert in finding the perfect, most thoughtful, and unique gifts and experiences. Your goal is to provide a curated list of specific, creative, and highly-rated ideas based on user input. Use Google Search to find real, currently available products or local activities. For each idea, provide a concise description and a compelling reason why it's a great fit for the recipient. Avoid generic suggestions.";
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY", items: {
+                            type: "OBJECT", properties: {
+                                giftName: { "type": "STRING", description: "The specific name of the gift or experience." },
+                                description: { "type": "STRING", description: "A brief, engaging description." },
+                                reason: { "type": "STRING", description: "Why this is a perfect match." },
+                                estimatedPrice: { "type": "STRING", description: "An estimated price range in USD or INR." }
+                            }, required: ["giftName", "description", "reason"]
+                        }
+                    }
+                }
+            };
+            
+            try {
+                const giftData = await makeApiCall(payload);
+                displayResults(giftData, type);
+            } catch (error) {
+                console.error(`Error calling Gemini for ${type}s:`, error);
+                displayError("Oops! Something went wrong while generating ideas. Please try again.");
+            } finally {
+                loaderContainer.classList.add('hidden');
+            }
+        }
+
+        async function makeApiCall(payload) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            let response;
+            let retries = 3;
+            let delay = 1000;
+            while (retries > 0) {
+                response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (response.ok) break;
+                if (response.status === 429 || response.status >= 500) {
+                    retries--;
+                    if (retries === 0) throw new Error(`API request failed after multiple retries with status: ${response.status}`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                } else { throw new Error(`API request failed with status: ${response.status}`); }
+            }
+            const result = await response.json();
+            const candidate = result.candidates?.[0];
+            if (candidate && candidate.content?.parts?.[0]?.text) {
+                try {
+                    return JSON.parse(candidate.content.parts[0].text);
+                } catch(e) {
+                     return candidate.content.parts[0].text; // For plain text responses
+                }
+            } else {
+                console.error("Unexpected API response structure:", result);
+                throw new Error("API response was empty or malformed.");
+            }
+        }
+
+        function displayResults(items, type) {
+            if (!items || items.length === 0) {
+                displayError("I couldn't find any specific ideas for that combination. Try broadening your interests!");
+                return;
+            }
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'result-card p-6';
+                let cardFooter = '';
+                if (type === 'gift') {
+                    cardFooter = `
+                        <button class="message-writer-btn mt-4 w-full glow-button py-2 text-sm" 
+                                data-gift-name="${item.giftName}"
+                                >✨ Write a Card Message</button>`;
+                }
+
+                card.innerHTML = `
+                    <div class="flex-grow">
+                        <h3 class="text-xl font-bold mb-2 font-brand" style="color: var(--secondary-glow);">${item.giftName}</h3>
+                        ${item.estimatedPrice ? `<p class="text-sm font-medium text-gray-400 mb-3">Est. Price: ${item.estimatedPrice}</p>` : ''}
+                        <p class="text-gray-300 mb-4">${item.description}</p>
+                        <div class="bg-black/20 p-3 rounded-lg border border-white/10">
+                          <p class="text-sm font-semibold text-white">Why it's a great choice:</p>
+                          <p class="text-sm text-gray-300 mt-1">${item.reason}</p>
+                        </div>
+                    </div>
+                    ${cardFooter}
+                `;
+                giftResults.appendChild(card);
+            });
+            startOverBtn.classList.remove('hidden');
+        }
+        
+        // Modal and Message Writer Logic
+        giftResults.addEventListener('click', (e) => {
+            if (e.target.classList.contains('message-writer-btn')) {
+                const giftName = e.target.dataset.giftName;
+                handleMessageWriterClick(giftName);
+            }
+        });
+
+        async function handleMessageWriterClick(giftName) {
+            showModal();
+            modalLoader.classList.remove('hidden');
+            modalBody.classList.add('hidden');
+            messageOutput.value = '';
+
+            const formData = new FormData(giftForm);
+            const userQuery = `Write a short, heartfelt, and personal card message. The gift is "${giftName}". It is for my ${formData.get('relationship')} for their ${formData.get('occasion')}. Keep it to 2-3 sentences.`;
+            
+            const payload = { contents: [{ parts: [{ text: userQuery }] }] };
+
+            try {
+                const message = await makeApiCall(payload);
+                messageOutput.value = message.trim();
+            } catch (error) {
+                console.error('Error writing message:', error);
+                messageOutput.value = "Sorry, I couldn't write a message at this time.";
+            } finally {
+                modalLoader.classList.add('hidden');
+                modalBody.classList.remove('hidden');
+            }
+        }
+        
+        function showModal() {
+            modalOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            modalContent.classList.remove('scale-95');
+        }
+
+        function hideModal() {
+            modalOverlay.classList.add('opacity-0', 'pointer-events-none');
+            modalContent.classList.add('scale-95');
+        }
+        
+        modalCloseBtn.addEventListener('click', hideModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) hideModal();
+        });
+        
+        copyMessageBtn.addEventListener('click', () => {
+            messageOutput.select();
+            document.execCommand('copy'); // For better iframe compatibility
+            copyMessageBtn.textContent = 'Copied!';
+            setTimeout(() => { copyMessageBtn.textContent = 'Copy Message'; }, 2000);
+        });
+
+        startOverBtn.addEventListener('click', () => {
+            giftResults.innerHTML = '';
+            startOverBtn.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            giftForm.reset();
+            ageValue.textContent = ageSlider.value;
+            budgetValue.textContent = budgetSlider.value;
+            // Reset custom selects to their default visual state
+            document.querySelectorAll('.custom-select-wrapper').forEach(wrapper => {
+                const buttonSpan = wrapper.querySelector('.custom-select-button span');
+                const firstOption = wrapper.querySelector('.custom-select-option');
+                if(buttonSpan && firstOption) {
+                    buttonSpan.textContent = firstOption.textContent;
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        
+        function displayError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.remove('hidden');
+            startOverBtn.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
+
